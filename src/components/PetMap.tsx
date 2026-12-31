@@ -1,11 +1,9 @@
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { useEffect, useMemo, useRef } from "react";
-import { PetCase, Vet } from "@/types/pet";
-import { TERESINA_CENTER } from "@/data/mockData";
-import { isUrgent } from "@/lib/petHelpers";
-
-import { openRoute } from "@/lib/openRoute";
+import { useEffect, useRef, useState } from 'react';
+import type { PetCase, Vet } from '@/types/pet';
+import { TERESINA_CENTER } from '@/data/mockData';
+import { loadGoogleMaps } from '@/lib/googleMaps';
+import { animalPinColor, pinSvg } from '@/lib/mapIcons';
+import { openRoute } from '@/lib/openRoute';
 
 interface Props {
   pets: PetCase[];
@@ -17,211 +15,83 @@ interface Props {
   fitKey?: string;
   className?: string;
 }
-
-// Patinha branca desenhada em SVG (independe de fonte/emoji)
-const WHITE_PAW_SVG = `
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="white" aria-hidden="true">
-    <ellipse cx="5.2" cy="10.2" rx="2" ry="2.6"/>
-    <ellipse cx="9.4" cy="6.6" rx="2.1" ry="2.8"/>
-    <ellipse cx="14.6" cy="6.6" rx="2.1" ry="2.8"/>
-    <ellipse cx="18.8" cy="10.2" rx="2" ry="2.6"/>
-    <path d="M12 10.2c-3.4 0-6 2.4-6 5.3 0 2 1.5 3.3 3.4 3.3 1 0 1.7-.3 2.6-.3s1.6.3 2.6.3c1.9 0 3.4-1.3 3.4-3.3 0-2.9-2.6-5.3-6-5.3z"/>
-  </svg>
-`;
-
-function buildPetIcon(pet: PetCase, selected: boolean) {
-  const urgent = isUrgent(pet.status);
-  const resolved =
-    pet.status === "rescued" ||
-    pet.status === "adopted" ||
-    pet.status === "closed";
-  const isCommunity = pet.communityStatus === "community";
-  const isStar = pet.communityStatus === "neighborhood_star";
-  const isDog = pet.species === "dog";
-  // Cão = vermelho, gato = laranja; status especiais mantêm sua cor
-  const bg = isStar
-    ? "hsl(45 93% 47%)"
-    : isCommunity
-    ? "hsl(217 91% 60%)"
-    : resolved
-      ? "hsl(142 55% 42%)"
-      : isDog
-        ? "hsl(0 78% 56%)"
-        : "hsl(28 91% 54%)";
-  const pulse = urgent ? "pin-pulse" : isStar ? "pin-pulse-star" : "";
-  const pulseColor = urgent ? "hsl(0 78% 56%)" : "hsl(45 93% 47%)";
-  return L.divIcon({
-    className: "custom-pin",
-    iconSize: [42, 42],
-    iconAnchor: [21, 38],
-    html: `
-      <div style="width:42px;height:42px;position:relative;">
-        ${selected ? `<div style="position:absolute;inset:-5px;border-radius:50% 50% 50% 0;background:hsl(28 91% 54% / 0.35);transform:rotate(-45deg);filter:blur(2px);"></div>` : ""}
-        <div class="${pulse}" style="
-          position:absolute;inset:0;width:42px;height:42px;
-          border-radius:50% 50% 50% 0;background:${bg};color:${pulseColor};
-          display:grid;place-items:center;border:3px solid white;
-          transform:rotate(-45deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));
-        "><span style="transform:rotate(45deg);display:grid;place-items:center;line-height:0;">${WHITE_PAW_SVG}</span></div>
-      </div>
-    `,
-  });
-}
-
-function buildVetIcon(type: Vet["type"] = "clinic") {
-  const palette: Record<Vet["type"], { bg: string; ring: string; label: string; text: string }> = {
-    hospital: { bg: "hsl(0 78% 56%)", ring: "hsl(0 78% 56%)", label: "+", text: "white" },
-    clinic: { bg: "white", ring: "hsl(28 91% 54%)", label: "+", text: "hsl(28 91% 45%)" },
-    ngo: { bg: "hsl(142 55% 42%)", ring: "hsl(142 55% 42%)", label: "♥", text: "white" },
-  };
-  const p = palette[type];
-  return L.divIcon({
-    className: "custom-pin",
-    iconSize: [34, 34],
-    iconAnchor: [17, 30],
-    html: `
-      <div style="width:34px;height:34px;position:relative;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));">
-        <div style="
-          position:absolute;inset:0;width:34px;height:34px;
-          border-radius:50% 50% 50% 0;background:${p.bg};
-          display:grid;place-items:center;border:2px solid ${p.ring};
-          transform:rotate(-45deg);line-height:1;
-        "><span style="transform:rotate(45deg);color:${p.text};font-weight:700;font-size:14px;">${p.label}</span></div>
-      </div>
-    `,
-  });
-}
-
-export function PetMap({
-  pets,
-  vets = [],
-  selectedId,
-  onSelect,
-  showVets = true,
-  center: centerProp,
-  fitKey,
-  className,
-}: Props) {
-  const center = useMemo<[number, number]>(() => TERESINA_CENTER, []);
-  const mapElementRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.LayerGroup | null>(null);
-  const vetsRef = useRef<L.LayerGroup | null>(null);
-  const fitFirstRunRef = useRef(true);
+const EMPTY_VETS: Vet[] = [];
+export function PetMap({ pets, vets = EMPTY_VETS, selectedId, onSelect, showVets = true, center, fitKey, className }: Props) {
+  const element = useRef<HTMLDivElement>(null);
+  const map = useRef<google.maps.Map>();
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    loadGoogleMaps().then(maps => {
+      if (!active || !element.current) return;
+      map.current = new maps.Map(element.current, {
+        center: { lat: TERESINA_CENTER[0], lng: TERESINA_CENTER[1] }, zoom: 13,
+        clickableIcons: false, disableDefaultUI: true, gestureHandling: 'greedy',
+        styles: [
+          { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+          { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#cfe7c9' }] },
+          { featureType: 'landscape', elementType: 'geometry', stylers: [{ color: '#f4f5f3' }] },
+          { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#abd4ec' }] },
+          { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
+          { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+        ],
+      });
+      setReady(true);
+    }).catch(e => active && setError(e.message));
+    return () => { active = false; if (map.current) google.maps.event.clearInstanceListeners(map.current); map.current = undefined; };
+  }, []);
 
   useEffect(() => {
-    if (!mapElementRef.current || mapRef.current) return;
-
-    const map = L.map(mapElementRef.current, {
-      zoomControl: false,
-      scrollWheelZoom: true,
-      attributionControl: true,
-    }).setView(center, 13);
-
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 20,
-      maxNativeZoom: 19,
-      crossOrigin: true,
-    }).addTo(map);
-
-    markersRef.current = L.layerGroup().addTo(map);
-    vetsRef.current = L.layerGroup().addTo(map);
-    mapRef.current = map;
-
-    requestAnimationFrame(() => map.invalidateSize());
-
-    return () => {
-      markersRef.current?.clearLayers();
-      vetsRef.current?.clearLayers();
-      map.remove();
-      mapRef.current = null;
-      markersRef.current = null;
-      vetsRef.current = null;
-    };
-  }, [center]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    const markerLayer = markersRef.current;
-    const vetLayer = vetsRef.current;
-    if (!map || !markerLayer || !vetLayer) return;
-
-    markerLayer.clearLayers();
-    vetLayer.clearLayers();
-
-    pets.forEach((p) => {
-      const marker = L.marker([p.lat, p.lng], {
-        icon: buildPetIcon(p, selectedId === p.id),
-      });
-
-      marker.on("click", () => onSelect?.(p.id));
-      marker.addTo(markerLayer);
-    });
-
-    if (showVets) {
-      vets.forEach((v) => {
-        const typeLabel =
-          v.type === "hospital" ? "Hospital 24h"
-          : v.type === "ngo" ? "ONG / Zoonoses"
-          : "Clínica veterinária";
-        const popup = `
-          <div style="font-family:inherit;min-width:200px">
-            <div style="font-weight:700;font-size:13px;line-height:1.2;margin-bottom:4px">${v.name}</div>
-            <div style="font-size:11px;color:#666;margin-bottom:6px">${typeLabel}</div>
-            <div style="font-size:11px;line-height:1.3">${v.address}</div>
-            ${v.phone ? `<div style="font-size:11px;margin-top:4px"><a href="tel:${v.phone.replace(/[^0-9+]/g, "")}" style="color:hsl(28 91% 45%);font-weight:600;text-decoration:none">📞 ${v.phone}</a></div>` : ""}
-            ${v.hours ? `<div style="font-size:11px;color:#666;margin-top:2px">🕒 ${v.hours}</div>` : ""}
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}" target="_blank" rel="noopener"
-              style="display:inline-block;margin-top:8px;padding:6px 10px;background:hsl(28 91% 54%);color:white;border-radius:999px;font-size:11px;font-weight:600;text-decoration:none"
-              onclick="event.preventDefault();navigator.geolocation.getCurrentPosition(function(p){window.open('https://www.google.com/maps/dir/?api=1&origin='+p.coords.latitude+','+p.coords.longitude+'&destination=${v.lat},${v.lng}&travelmode=driving','_blank')},function(){window.open('https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}','_blank')})">
-              Ver rota
-            </a>
-          </div>
-        `;
-        L.marker([v.lat, v.lng], { icon: buildVetIcon(v.type) })
-          .bindPopup(popup, { closeButton: true, className: "vet-popup" })
-          .addTo(vetLayer);
-      });
+    if (!ready || !map.current) return;
+    const maps = google.maps;
+    const markers: google.maps.Marker[] = [];
+    const listeners: google.maps.MapsEventListener[] = [];
+    const info = new maps.InfoWindow();
+    const icon = (svg: string): google.maps.Icon => ({ url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, scaledSize: new maps.Size(48, 58), anchor: new maps.Point(24, 55) });
+    for (const pet of pets) {
+      if (!Number.isFinite(pet.lat) || !Number.isFinite(pet.lng)) continue;
+      const marker = new maps.Marker({ map: map.current, position: { lat: pet.lat, lng: pet.lng }, title: `${pet.species === 'dog' ? 'Cachorro' : 'Gato'}: ${pet.title}`, icon: icon(pinSvg(pet.species, animalPinColor(pet), selectedId === pet.id)), zIndex: selectedId === pet.id ? 100 : 20 });
+      listeners.push(marker.addListener('click', () => { info.close(); onSelectRef.current?.(pet.id); }));
+      markers.push(marker);
     }
-
-    requestAnimationFrame(() => map.invalidateSize());
-  }, [pets, vets, selectedId, onSelect, showVets]);
-
-  // Re-center on user position when provided
-  useEffect(() => {
-    if (!mapRef.current || !centerProp) return;
-    mapRef.current.flyTo([centerProp.lat, centerProp.lng], 15, { duration: 0.8 });
-  }, [centerProp]);
-
-  // Ao trocar de filtro (fitKey), aproxima o mapa para enquadrar os pins visíveis —
-  // assim o usuário vê imediatamente onde estão os animais daquele filtro.
-  // Com "Todos" o mapa não se move: abre centrado em Teresina.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !fitKey || fitKey === "all") return;
-    const pts = pets
-      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
-      .map((p) => [p.lat, p.lng] as [number, number]);
-    if (pts.length === 0) return;
-    if (pts.length === 1) {
-      map.flyTo(pts[0], 15, { duration: 0.8 });
-    } else {
-      map.flyToBounds(L.latLngBounds(pts), {
-        paddingTopLeft: [40, 170],
-        paddingBottomRight: [40, 160],
-        maxZoom: 15,
-        duration: 0.8,
-      });
+    if (showVets) for (const vet of vets) {
+      if (!Number.isFinite(vet.lat) || !Number.isFinite(vet.lng)) continue;
+      const marker = new maps.Marker({ map: map.current, position: { lat: vet.lat, lng: vet.lng }, title: vet.name, icon: icon(pinSvg(vet.type, vet.type === 'hospital' ? '#4479B8' : '#328B83')), zIndex: 10 });
+      listeners.push(marker.addListener('click', () => {
+        const content = document.createElement('div');
+        content.className = 'p-2 max-w-[240px] text-foreground';
+        const heading = document.createElement('strong'); heading.textContent = vet.name;
+        const category = document.createElement('p'); category.textContent = vet.type === 'hospital' ? 'Hospital veterinário' : vet.type === 'ngo' ? 'ONG / Zoonoses' : 'Clínica veterinária'; category.className = 'text-xs mt-1';
+        const address = document.createElement('p'); address.textContent = vet.address; address.className = 'text-xs my-2';
+        const route = document.createElement('button'); route.textContent = 'Ver rota'; route.className = 'rounded-full bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold'; route.onclick = () => openRoute(vet.lat, vet.lng, vet.placeId);
+        const source = document.createElement('p'); source.textContent = 'Dados: Google Maps'; source.className = 'text-[10px] mt-2';
+        content.append(heading, category, address, route, source);
+        info.setContent(content); info.open({ map: map.current, anchor: marker });
+      }));
+      markers.push(marker);
     }
-    // pets só muda quando os dados carregam ou o filtro troca — evita re-enquadrar
-    // enquanto o usuário explora o mapa.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitKey, pets]);
+    return () => { info.close(); listeners.forEach(l => l.remove()); markers.forEach(m => m.setMap(null)); };
+  }, [ready, pets, vets, selectedId, showVets]);
 
-  return (
-    <div className={className}>
-      <div ref={mapElementRef} className="size-full" />
-    </div>
-  );
+  useEffect(() => {
+    if (!ready || !map.current || !fitKey || fitKey === 'all') return;
+    const points = pets.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    if (points.length === 1) { map.current.panTo({ lat: points[0].lat, lng: points[0].lng }); map.current.setZoom(15); }
+    else if (points.length > 1) {
+      const bounds = new google.maps.LatLngBounds(); points.forEach(p => bounds.extend({ lat: p.lat, lng: p.lng }));
+      map.current.fitBounds(bounds, { top: 200, bottom: 200, left: 48, right: 48 });
+      google.maps.event.addListenerOnce(map.current, 'idle', () => { if ((map.current?.getZoom() ?? 0) > 15) map.current?.setZoom(15); });
+    }
+  }, [ready, fitKey, pets]);
+  useEffect(() => {
+    if (!ready || !center || !map.current) return;
+    map.current.panTo(center); map.current.setZoom(15);
+  }, [ready, center?.lat, center?.lng]);
+  return <div className={`${className ?? ''} relative`}>
+    <div ref={element} className="size-full" aria-label="Mapa de animais e atendimento veterinário" />
+    {!ready && <div className="absolute inset-0 grid place-items-center bg-secondary/80 px-6 text-center pointer-events-none"><p role="status" className="text-sm text-foreground">{error || 'Carregando Google Maps…'}</p></div>}
+  </div>;
 }

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { mockVets } from "@/data/mockData";
+import { useVeterinaryPlaces } from "@/hooks/useVeterinaryPlaces";
 import {
   ArrowLeft, MapPin, Navigation, Heart, Share2, PawPrint, Stethoscope,
   HandHeart, CheckCircle2, Eye, EyeOff, Flag, AlertTriangle, ShieldAlert,
@@ -31,6 +31,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 
 export default function PetDetail() {
   const { id } = useParams();
+  const { data: vets = [] } = useVeterinaryPlaces();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const [row, setRow] = useState<ReportRow | null>(null);
@@ -318,7 +319,7 @@ export default function PetDetail() {
 
           <div className="rounded-3xl overflow-hidden bg-card shadow-soft border border-border/60">
             <div className="h-44">
-              <PetMap pets={[pet]} vets={mockVets} className="size-full" showVets />
+              <PetMap pets={[pet]} vets={vets} className="size-full" showVets />
             </div>
             <button
               onClick={() => setSafetyOpen(true)}

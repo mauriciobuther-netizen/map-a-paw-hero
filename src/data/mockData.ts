@@ -1,4 +1,4 @@
-import { PetCase, Vet, HappyEnding, UserProfile } from "@/types/pet";
+import { PetCase, HappyEnding, UserProfile } from "@/types/pet";
 import dog1 from "@/assets/pet-dog-1.jpg";
 import dog2 from "@/assets/pet-dog-2.jpg";
 import dog3 from "@/assets/pet-dog-3.jpg";
@@ -143,81 +143,6 @@ export const mockPets: PetCase[] = [
     reportedBy: { id: "u7", name: "Rafael T." },
     helpers: 18,
     distanceKm: 1.9,
-  },
-];
-
-// Pontos reais de atendimento veterinário em Teresina (PI).
-// Coordenadas obtidas de fontes públicas (UFPI, UESPI, Google Maps).
-export const mockVets: Vet[] = [
-  {
-    id: "hvu-ufpi",
-    name: "Hospital Veterinário Universitário (HVU-UFPI)",
-    type: "hospital",
-    lat: -5.0560,
-    lng: -42.7960,
-    address: "R. Dirce Oliveira, s/n · Ininga · Campus Ministro Petrônio Portella, UFPI",
-    phone: "(86) 3215-5754",
-    hours: "Seg–Sex · 07h30–17h30",
-  },
-  {
-    id: "hv-uespi",
-    name: "Hospital Veterinário UESPI (CCA)",
-    type: "hospital",
-    lat: -5.0998,
-    lng: -42.8061,
-    address: "R. João Cabral, 2231 · Pirajá · Campus Poeta Torquato Neto, UESPI",
-    phone: "(86) 3213-2547",
-    hours: "Seg–Sex · 08h–17h",
-  },
-  {
-    id: "doctor-vet-24h",
-    name: "Doctor Vet · Hospital Veterinário 24h",
-    type: "hospital",
-    lat: -5.0846,
-    lng: -42.7747,
-    address: "Av. Dom Severino, 3060 · São Cristóvão",
-    phone: "(86) 3233-8449",
-    hours: "24 horas · todos os dias",
-  },
-  {
-    id: "hvt-parque-piaui",
-    name: "HVT · Hospital Veterinário de Teresina",
-    type: "hospital",
-    lat: -5.1190,
-    lng: -42.8030,
-    address: "Parque Piauí · Zona Sul",
-    phone: "(86) 3216-0000",
-    hours: "Seg–Sáb · 08h–20h",
-  },
-  {
-    id: "clinica-somos-um",
-    name: "Clínica Veterinária Somos Um",
-    type: "clinic",
-    lat: -5.0822,
-    lng: -42.7818,
-    address: "Zona Leste · Teresina",
-    phone: "(86) 3000-0000",
-    hours: "Seg–Sáb · 08h–19h",
-  },
-  {
-    id: "agroleste",
-    name: "Agroleste · Clínica e Pet",
-    type: "clinic",
-    lat: -5.0772,
-    lng: -42.7705,
-    address: "Zona Leste · Teresina",
-    phone: "(86) 3000-0001",
-    hours: "Seg–Sáb · 08h–20h",
-  },
-  {
-    id: "ccz-teresina",
-    name: "Centro de Controle de Zoonoses (CCZ) · SMS Teresina",
-    type: "ngo",
-    lat: -5.0744,
-    lng: -42.8127,
-    address: "Av. Boa Esperança, s/n · Mocambinho · Zona Norte",
-    phone: "(86) 3215-7726",
-    hours: "Seg–Sex · 07h–13h",
   },
 ];
 

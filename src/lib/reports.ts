@@ -13,8 +13,9 @@ import type { PetCase } from "@/types/pet";
 
 /** Adapt a DB report row to the legacy PetCase shape used by UI components. */
 export function rowToPetCase(r: ReportRow): PetCase {
-  const status: PetCase["status"] =
-    r.urgency === "critical" || r.urgency === "high" ? "urgent" : "needs_help";
+  const status: PetCase["status"] = r.status === "resolved" ? "rescued"
+    : r.behavior_tags?.includes("injured") || /ferid|machucad|lesionad/i.test(r.apparent_condition ?? "") ? "injured"
+    : r.urgency === "critical" || r.urgency === "high" ? "urgent" : "needs_help";
   return {
     id: r.id,
     species: r.species as PetCase["species"],
@@ -127,6 +128,22 @@ export async function fetchActiveReports(): Promise<ReportRow[]> {
     .limit(200);
   if (error) throw error;
   return data ?? [];
+}
+
+/** RLS still limits resolved cases to owners/moderators; no access widening. */
+export async function fetchMapReports(): Promise<ReportRow[]> {
+  const rows: ReportRow[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await supabase.from("animal_reports").select("*")
+      .in("status", ["active", "resolved"]).eq("is_shadow_hidden", false)
+      .order("reported_at", { ascending: false }).order("id", { ascending: false })
+      .range(offset, offset + 199);
+    if (error) throw error;
+    if (!data?.length) break;
+    rows.push(...data); offset += data.length;
+  }
+  return rows;
 }
 
 export async function fetchReportById(id: string): Promise<ReportRow | null> {

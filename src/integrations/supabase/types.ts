@@ -492,6 +492,28 @@ export type Database = {
           },
         ]
       }
+      veterinary_coordinates: {
+        Row: {
+          latitude: number
+          longitude: number
+          place_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          latitude: number
+          longitude: number
+          place_id: string
+          verified_at?: string
+        }
+        Update: {
+          latitude?: number
+          longitude?: number
+          place_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

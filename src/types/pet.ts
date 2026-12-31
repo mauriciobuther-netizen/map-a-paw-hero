@@ -65,6 +65,8 @@ export interface Vet {
   address: string;
   phone?: string;
   hours?: string;
+  placeId?: string;
+  googleMapsUri?: string;
 }
 
 export interface HappyEnding {

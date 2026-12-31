@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MobileShell } from "@/components/MobileShell";
+import { BottomNavigation } from "@/components/BottomNavigation";
+import { useVeterinaryPlaces } from "@/hooks/useVeterinaryPlaces";
+import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
 import { PetMap } from "@/components/PetMap";
 import { FilterChips } from "@/components/FilterChips";
-import { mockVets } from "@/data/mockData";
+
 import { PetCard } from "@/components/PetCard";
-import { Search, LocateFixed, Layers, Dog, Cat, X, MapPin } from "lucide-react";
+import { Search, LocateFixed, Layers, Dog, Cat, X, MapPin, Stethoscope, Hospital } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { fetchActiveReports, rowToPetCase, getCurrentPosition, type ReportRow } from "@/lib/reports";
+import { fetchMapReports, rowToPetCase, getCurrentPosition, type ReportRow } from "@/lib/reports";
 import { toast } from "sonner";
 import type { PetCase } from "@/types/pet";
 import { Hint } from "@/components/Hint";
@@ -22,10 +25,12 @@ const filters = [
 ];
 
 export default function MapScreen() {
+  const { user } = useAuth();
   const [filter, setFilter] = useState("all");
   const [selected, setSelected] = useState<string | undefined>();
-  const [rows, setRows] = useState<ReportRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: rows = [], isLoading: loading, error: reportsError, refetch } = useQuery({ queryKey: ["map-reports", user?.id], queryFn: fetchMapReports });
+  const { data: vets = [], isLoading: vetsLoading, error: vetsError } = useVeterinaryPlaces();
+  const [vetsOpen, setVetsOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [query, setQuery] = useState("");
@@ -41,17 +46,6 @@ export default function MapScreen() {
     }
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    fetchActiveReports()
-      .then((d) => active && setRows(d))
-      .catch((e) => toast.error("Falha ao carregar casos", { description: e.message }))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
   }, []);
 
   const allPets: PetCase[] = useMemo(() => rows.map(rowToPetCase), [rows]);
@@ -135,12 +129,12 @@ export default function MapScreen() {
 
   return (
     <div className="min-h-screen bg-secondary/40">
-      <div className="mobile-shell relative overflow-hidden isolate">
+      <div className="mobile-shell relative overflow-hidden isolate h-[100dvh] min-h-0">
         {/* Mapa em fullscreen */}
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-x-0 top-0 bottom-24 z-0">
           <PetMap
             pets={pets}
-            vets={mockVets}
+            vets={vets}
             selectedId={selected}
             onSelect={setSelected}
             center={userPos ?? undefined}
@@ -163,10 +157,10 @@ export default function MapScreen() {
                 onFocus={() => setSearchOpen(true)}
                 placeholder={
                   loading
-                    ? "A carregar casos..."
+                    ? "Carregando casos..."
                     : `Buscar endereço ou nome — ${pets.length} casos`
                 }
-                className="flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground placeholder:font-normal"
+                className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-muted-foreground placeholder:font-normal"
                 aria-label="Buscar endereço ou nome do animal"
               />
               {query ? (
@@ -203,10 +197,11 @@ export default function MapScreen() {
                       <li key={p.id}>
                         <button
                           onClick={() => {
+                            setFilter("all");
                             setSelected(p.id);
                             setSearchOpen(false);
                             setQuery("");
-                            if (p.lat && p.lng) {
+                            if (Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
                               setUserPos({ lat: p.lat, lng: p.lng });
                             }
                           }}
@@ -328,9 +323,19 @@ export default function MapScreen() {
           </div>
         )}
 
-        {/* Espaçador para a altura do shell */}
-        <div className="h-screen" />
+        <button onClick={() => setVetsOpen(!vetsOpen)} aria-label="Mostrar veterinários" aria-expanded={vetsOpen} className="absolute left-5 bottom-28 z-[1000] rounded-full bg-card px-4 py-3 shadow-elegant border border-border/60 flex items-center gap-2 text-xs font-semibold">
+          <Stethoscope className="size-4 text-primary" /> Veterinários {vetsLoading ? "…" : `(${vets.length})`}
+        </button>
+        {reportsError && <div role="alert" className="absolute inset-x-5 top-40 z-[1001] rounded-2xl bg-card p-4 text-sm">Não foi possível carregar os casos. <button onClick={() => refetch()} className="text-primary font-semibold">Tentar novamente</button></div>}
+        {vetsOpen && <section aria-label="Locais veterinários" className="absolute inset-x-4 bottom-44 z-[1001] max-h-[45dvh] overflow-y-auto rounded-3xl bg-card p-4 shadow-elegant border border-border">
+          <div className="flex items-center justify-between mb-2"><h2 className="font-semibold text-sm">Atendimento em Teresina</h2><button aria-label="Fechar veterinários" onClick={() => setVetsOpen(false)} className="size-10 grid place-items-center"><X className="size-4" /></button></div>
+          <p className="text-xs text-muted-foreground mb-3">Locais fornecidos pelo Google Maps. Confirme o atendimento antes de ir.</p>
+          {vetsError ? <p role="alert" className="text-sm">{vetsError.message}</p> : vetsLoading ? <p role="status">Consultando locais…</p> : vets.length === 0 ? <p>Nenhum local encontrado.</p> : vets.map(v => <button key={v.id} onClick={() => { setUserPos({ lat: v.lat, lng: v.lng }); setVetsOpen(false); setSelected(undefined); }} className="w-full flex items-start gap-3 py-3 text-left border-t border-border">
+            {v.type === "hospital" ? <Hospital className="size-5 text-primary shrink-0 mt-1" /> : <Stethoscope className="size-5 text-primary shrink-0 mt-1" />}<span><strong className="block text-sm">{v.name}</strong><span className="block text-xs text-muted-foreground mt-1">{v.address}</span></span>
+          </button>)}
+        </section>}
       </div>
+      <BottomNavigation />
     </div>
   );
 }
