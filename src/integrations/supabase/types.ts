@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -27,7 +27,7 @@ export type Database = {
           duplicate_group_id: string | null
           gps_accuracy: number | null
           id: string
-          image_metadata: Json
+          image_metadata: NonNullable<Json>
           is_shadow_hidden: boolean
           latitude: number
           location_text: string | null
@@ -49,6 +49,7 @@ export type Database = {
           validation_status: Database["public"]["Enums"]["validation_status"]
           visibility_score: number
         }
+        ComputedFields: never
         Insert: {
           apparent_condition?: string | null
           behavior_tags?: string[]
@@ -61,7 +62,7 @@ export type Database = {
           duplicate_group_id?: string | null
           gps_accuracy?: number | null
           id?: string
-          image_metadata?: Json
+          image_metadata?: NonNullable<Json>
           is_shadow_hidden?: boolean
           latitude: number
           location_text?: string | null
@@ -95,7 +96,7 @@ export type Database = {
           duplicate_group_id?: string | null
           gps_accuracy?: number | null
           id?: string
-          image_metadata?: Json
+          image_metadata?: NonNullable<Json>
           is_shadow_hidden?: boolean
           latitude?: number
           location_text?: string | null
@@ -132,6 +133,7 @@ export type Database = {
           old_value: Json | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
@@ -173,6 +175,7 @@ export type Database = {
           story: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           after_photo_url: string
@@ -224,6 +227,7 @@ export type Database = {
           updated_at: string
           validated_reports_count: number
         }
+        ComputedFields: never
         Insert: {
           account_status?: Database["public"]["Enums"]["user_account_status"]
           avatar_url?: string | null
@@ -274,10 +278,11 @@ export type Database = {
           id: string
           image_type: string
           image_url: string
-          metadata: Json
+          metadata: NonNullable<Json>
           report_id: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_check_status?: string
           created_at?: string
@@ -285,7 +290,7 @@ export type Database = {
           id?: string
           image_type?: string
           image_url: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           report_id: string
           uploaded_by?: string | null
         }
@@ -296,7 +301,7 @@ export type Database = {
           id?: string
           image_type?: string
           image_url?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           report_id?: string
           uploaded_by?: string | null
         }
@@ -320,6 +325,7 @@ export type Database = {
           user_id: string
           validation_weight: number
         }
+        ComputedFields: never
         Insert: {
           action_type: Database["public"]["Enums"]["validation_action"]
           created_at?: string
@@ -355,6 +361,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -386,6 +393,7 @@ export type Database = {
           title: string
           version_code: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -411,6 +419,7 @@ export type Database = {
           report_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -433,6 +442,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -457,6 +467,7 @@ export type Database = {
           terms_version_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           id?: string
