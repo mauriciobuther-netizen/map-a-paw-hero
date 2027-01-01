@@ -278,12 +278,16 @@ export default function ReportScreen() {
             </button>
           </div>
         ) : (
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="w-full aspect-[5/3] rounded-3xl bg-card border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground hover:border-primary hover:text-primary transition shadow-soft disabled:opacity-70"
+          <div
+            className="w-full aspect-[5/3] rounded-3xl bg-card border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground transition shadow-soft"
           >
-            <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              aria-label="Tirar foto"
+              className="flex flex-col items-center gap-2 rounded-2xl p-2 hover:text-primary disabled:opacity-70"
+            >
               <div className="size-14 rounded-full gradient-primary grid place-items-center text-primary-foreground shadow-glow">
                 {uploading ? (
                   <Loader2 className="size-6 animate-spin" />
@@ -300,7 +304,7 @@ export default function ReportScreen() {
               {uploading && (
                 <span className="text-xs opacity-70">Aguarde um momento</span>
               )}
-            </div>
+            </button>
             {!uploading && (
               <button
                 type="button"
@@ -314,7 +318,7 @@ export default function ReportScreen() {
                 Escolher da galeria
               </button>
             )}
-          </button>
+          </div>
         )}
       </section>
 

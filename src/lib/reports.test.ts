@@ -9,6 +9,9 @@ describe('status dos casos no mapa', () => {
   it('exibe animais feridos no filtro Feridos', () => {
     expect(rowToPetCase({ ...row, behavior_tags: ['injured'] }).status).toBe('injured');
   });
+  it('reconhece a opção Ferido gravada pelo formulário em português', () => {
+    expect(rowToPetCase({ ...row, behavior_tags: ['Ferido'] }).status).toBe('injured');
+  });
   it('reconhece ferimentos descritos na condição aparente', () => {
     expect(rowToPetCase({ ...row, apparent_condition: 'Animal ferido' }).status).toBe('injured');
   });

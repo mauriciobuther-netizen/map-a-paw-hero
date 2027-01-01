@@ -13,8 +13,10 @@ import type { PetCase } from "@/types/pet";
 
 /** Adapt a DB report row to the legacy PetCase shape used by UI components. */
 export function rowToPetCase(r: ReportRow): PetCase {
+  const behaviorNames: Record<string, PetCase["behaviors"][number]> = { Assustado: "scared", Agressivo: "aggressive", "Dócil": "docile", Ferido: "injured", Faminto: "hungry", Perdido: "lost" };
+  const behaviors = (r.behavior_tags ?? []).map(tag => behaviorNames[tag] ?? tag) as PetCase["behaviors"];
   const status: PetCase["status"] = r.status === "resolved" ? "rescued"
-    : r.behavior_tags?.includes("injured") || /ferid|machucad|lesionad/i.test(r.apparent_condition ?? "") ? "injured"
+    : behaviors.includes("injured") || /ferid|machucad|lesionad/i.test(r.apparent_condition ?? "") ? "injured"
     : r.urgency === "critical" || r.urgency === "high" ? "urgent" : "needs_help";
   return {
     id: r.id,
@@ -26,7 +28,7 @@ export function rowToPetCase(r: ReportRow): PetCase {
     color: r.color_description ?? "—",
     size: (r.size_category as PetCase["size"]) ?? "medium",
     sex: "unknown",
-    behaviors: (r.behavior_tags as PetCase["behaviors"]) ?? [],
+    behaviors,
     count: 1,
     lat: r.latitude,
     lng: r.longitude,

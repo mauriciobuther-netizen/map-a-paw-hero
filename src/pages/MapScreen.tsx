@@ -310,7 +310,7 @@ export default function MapScreen() {
             onClick={centerOnMe}
             disabled={locating}
             aria-label="Centralizar"
-            className="absolute right-5 bottom-44 z-[1000] size-12 rounded-full bg-card shadow-elegant grid place-items-center border border-border/60 active:scale-95 transition disabled:opacity-60"
+            className="absolute right-5 top-1/2 z-[1000] size-12 rounded-full bg-card shadow-elegant grid place-items-center border border-border/60 active:scale-95 transition disabled:opacity-60"
           >
             <LocateFixed className={`size-5 text-foreground ${locating ? "animate-pulse" : ""}`} />
           </button>
@@ -319,13 +319,14 @@ export default function MapScreen() {
         {/* Card flutuante do pin selecionado */}
         {selectedPet && (
           <div className="absolute bottom-28 left-4 right-4 z-[1000] animate-float-up">
+            <button aria-label="Fechar caso selecionado" onClick={() => setSelected(undefined)} className="absolute right-0 -top-11 size-10 rounded-full bg-card grid place-items-center shadow-soft"><X className="size-4" /></button>
             <PetCard pet={selectedPet} variant="compact" />
           </div>
         )}
 
-        <button onClick={() => setVetsOpen(!vetsOpen)} aria-label="Mostrar veterinários" aria-expanded={vetsOpen} className="absolute left-5 bottom-28 z-[1000] rounded-full bg-card px-4 py-3 shadow-elegant border border-border/60 flex items-center gap-2 text-xs font-semibold">
+        {!selectedPet && <button onClick={() => setVetsOpen(!vetsOpen)} aria-label="Mostrar veterinários" aria-expanded={vetsOpen} className="absolute left-5 bottom-28 z-[1000] rounded-full bg-card px-4 py-3 shadow-elegant border border-border/60 flex items-center gap-2 text-xs font-semibold">
           <Stethoscope className="size-4 text-primary" /> Veterinários {vetsLoading ? "…" : `(${vets.length})`}
-        </button>
+        </button>}
         {reportsError && <div role="alert" className="absolute inset-x-5 top-40 z-[1001] rounded-2xl bg-card p-4 text-sm">Não foi possível carregar os casos. <button onClick={() => refetch()} className="text-primary font-semibold">Tentar novamente</button></div>}
         {vetsOpen && <section aria-label="Locais veterinários" className="absolute inset-x-4 bottom-44 z-[1001] max-h-[45dvh] overflow-y-auto rounded-3xl bg-card p-4 shadow-elegant border border-border">
           <div className="flex items-center justify-between mb-2"><h2 className="font-semibold text-sm">Atendimento em Teresina</h2><button aria-label="Fechar veterinários" onClick={() => setVetsOpen(false)} className="size-10 grid place-items-center"><X className="size-4" /></button></div>
